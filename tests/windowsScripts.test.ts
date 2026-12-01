@@ -103,7 +103,13 @@ describe("CMD-only Docker launchers", () => {
   it("upgrades running Compose services without deleting persistent volumes", () => {
     for (const name of [local, production]) {
       const script = read(name);
-      expect(script).toContain("pull postgres caddy");
+      if (name === local) {
+        // The local script pulls through a variable: postgres and caddy, or only postgres behind the shared proxy.
+        expect(script).toContain('set "jt_pull_services=postgres caddy"');
+        expect(script).toContain("pull %jt_pull_services%");
+      } else {
+        expect(script).toContain("pull postgres caddy");
+      }
       expect(script).toContain("build --pull");
       expect(script).toContain("up -d --remove-orphans");
       expect(script).not.toContain("down -v");
